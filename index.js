@@ -37,13 +37,21 @@ app.get('/:organizationId/cfdi/complemento/preparar/:paymentId', route('Error in
 app.get('/:organizationId/pagos-por-complementar', route('Error interno consultando los pagos.', req => cfdi(req).pagos()));
 app.get('/:organizationId/cfdi', route('Error interno consultando los CFDI.', req => cfdi(req).lista(req.query)));
 app.get('/:organizationId/cfdi/:cfdiId', route('Error interno consultando el CFDI.', req => cfdi(req).get(req.params.cfdiId, req.query)));
+app.get('/:organizationId/cfdi/:cfdiId/sustituir', route('Error interno preparando el sustituto.', req => cfdi(req).vistaSustituto(req.params.cfdiId, req.query)));
+app.get('/:organizationId/clientes/:clienteId/razones-sociales', route('Error interno consultando las razones sociales.', req => cfdi(req).razonesSociales(req.params.clienteId, req.query)));
 app.get('/:organizationId/cfdi/:cfdiId/cancelable', route('Error interno revisando la cancelación.', req => cfdi(req).cancelable(req.params.cfdiId, req.query)));
 app.get('/:organizationId/cfdi/:cfdiId/estatus', route('Error interno consultando el estatus.', req => cfdi(req).estatus(req.params.cfdiId)));
 app.get('/:organizationId/cfdi/:cfdiId/:archivo', archivo('Error interno descargando el archivo.', req => archivos(req).cfdi(req.params.cfdiId, req.params.archivo, req.query)));
 
+// Vistas previas por POST (no timbran ni escriben): llevan listas en el cuerpo.
+app.post('/:organizationId/cfdi/preparar-division', route('Error interno preparando la división.', req => cfdi(req).prepararDivision(req.body)));
+app.post('/:organizationId/cfdi/preparar-agrupado', route('Error interno preparando el agrupado.', req => cfdi(req).prepararAgrupado(req.body)));
+app.post('/:organizationId/cfdi/complemento/preparar/:paymentId', route('Error interno preparando el complemento.', req => cfdi(req).prepararComplementoManual(req.params.paymentId, req.body)));
+
 // ── Escrituras (modo prueba) ─────────────────────────────────────────────────
 app.post('/:organizationId/cfdi/timbrar', route('Error interno timbrando.', req => cfdi(req).timbrar(req.body), 202));
 app.post('/:organizationId/cfdi/complemento', route('Error interno timbrando el complemento.', req => cfdi(req).complemento(req.body), 202));
+app.post('/:organizationId/cfdi/:cfdiId/sustituir', route('Error interno timbrando el sustituto.', req => cfdi(req).sustituir(req.params.cfdiId, req.body), 202));
 app.post('/:organizationId/cfdi/:cfdiId/cancelar', route('Error interno cancelando.', req => cfdi(req).cancelar(req.params.cfdiId, req.body)));
 
 // ── Catálogos de apoyo ──

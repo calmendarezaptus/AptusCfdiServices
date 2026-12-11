@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import CfdiService, { validateCancelar, validateComplemento, validateLista, validateMonedaTc, validateTimbrar } from '../services/CfdiService.js';
+import CfdiService, { conTrabajo, validateAgrupado, validateDivision, validateReceptor, validateSustituir, validatePrepararComplemento, validateCancelar, validateComplemento, validateLista, validateMonedaTc, validateTimbrar } from '../services/CfdiService.js';
 import ArchivoService from '../services/ArchivoService.js';
 
 const UUID = '843B5A51-A5C8-4CA9-BCC0-396179F37ECC';
@@ -72,7 +72,8 @@ test('moneda y tipo de cambio: valores conocidos; manual exige TC válido; compl
     assert.throws(() => validateMonedaTc({ tc_fuente: 'books', tipo_cambio: '19' }), /solo se escribe/);
     assert.throws(() => validateMonedaTc({ tc_fuente: 'manual', tipo_cambio: '19.1234567' }), /6 decimales/);
     assert.throws(() => validateMonedaTc({ tc_fuente: 'manual', tipo_cambio: '0' }), /mayor que 0/);
-    assert.throws(() => validateMonedaTc({ moneda: 'usd' }), /factura o mxn/);
+    assert.deepEqual(validateMonedaTc({ moneda: 'USD' }), { moneda: 'usd' });
+    assert.throws(() => validateMonedaTc({ moneda: 'gbp' }), /factura, MXN, USD o EUR/);
     assert.throws(() => validateMonedaTc({ moneda: 'mxn' }, { conMoneda: false }), /complemento/);
     assert.deepEqual(validateTimbrar({ invoice_id: '1', confirmar: true, moneda: 'factura', tc_fuente: 'manual', tipo_cambio: 22, confirmar_tipo_cambio: true }),
         { invoice_id: '1', confirmar: true, moneda: 'factura', tc_fuente: 'manual', tipo_cambio: 22, confirmar_tipo_cambio: true });
@@ -93,4 +94,74 @@ test('cancelable y archivos: parámetros limpios', async () => {
     assert.equal((await a.cfdi('3', 'pdf', { original: '1', formato: 'xml' })).filename, 'CFDI-3-original.pdf');
     await a.borrador('446794000031321005', 'pdf', { moneda: 'mxn', tc_fuente: 'manual', tipo_cambio: '19.5' });
     assert.deepEqual(pedidas.map(p => p[1]), [{ formato: 'xml', token: 't' }, { original: '1', token: 't' }, { moneda: 'mxn', tc_fuente: 'manual', tipo_cambio: 19.5, borrador: '1', token: 't' }]);
+});
+
+test('fase 3: receptor, división, agrupado y sustituto', () => {
+    assert.deepEqual(validateReceptor({}), {});
+    assert.deepEqual(validateReceptor({ receptor_id: null }), { receptor_id: null });
+    assert.deepEqual(validateReceptor({ receptor_id: 'principal' }), { receptor_id: 'principal' });
+    assert.deepEqual(validateReceptor({ receptor_id: '3' }), { receptor_id: 3 });
+    assert.throws(() => validateReceptor({ receptor_id: 0 }), /receptor_id/);
+    assert.throws(() => validateReceptor({ receptor_id: '1;2' }), /receptor_id/);
+
+    const inv = '446794000053091014';
+    assert.deepEqual(validateDivision({ invoice_id: inv, partes: [{ lineas: ['446794000053091016'], receptor_id: 2 }, { lineas: [446794000053091] }], otro: 1 }),
+        { invoice_id: inv, partes: [{ lineas: ['446794000053091016'], receptor_id: 2 }, { lineas: ['446794000053091'] }] });
+    assert.deepEqual(validateDivision({ invoice_id: inv, partes: [{ importe: 232 }, { importe: '348.50' }], solicitud_id: 'e3b0c442-98fc' }),
+        { invoice_id: inv, solicitud_id: 'e3b0c442-98fc', partes: [{ importe: 232 }, { importe: 348.5 }] });
+    assert.deepEqual(validateDivision({ invoice_id: inv, agrupar: 'concepto' }), { invoice_id: inv, agrupar: 'concepto' });
+    assert.throws(() => validateDivision({ invoice_id: inv, agrupar: 'concepto', partes: [] }), /no los dos/);
+    assert.throws(() => validateDivision({ invoice_id: inv, partes: [{ importe: 1 }, { lineas: ['1'] }] }), /todas por importe/);
+    assert.throws(() => validateDivision({ invoice_id: inv, partes: [{ importe: 1, lineas: ['1'] }] }), /uno de los dos/);
+    assert.throws(() => validateDivision({ invoice_id: inv, partes: [{ importe: 0.001 }] }), /2 decimales/);
+    assert.throws(() => validateDivision({ invoice_id: inv, partes: [{ lineas: [] }] }), /IDs de línea/);
+    assert.throws(() => validateDivision({ invoice_id: inv, partes: [] }), /partes/);
+
+    assert.deepEqual(validateAgrupado({ invoice_ids: ['1', 2], consolidar: true }), { invoice_ids: ['1', '2'], consolidar: true });
+    assert.throws(() => validateAgrupado({ invoice_ids: ['1'] }), /de 2 a 50/);
+    assert.throws(() => validateAgrupado({ invoice_ids: ['1', '1'] }), /repetidas/);
+    assert.throws(() => validateAgrupado({ invoice_ids: ['1', '2'], consolidar: 'si' }), /consolidar/);
+
+    assert.deepEqual(validateTimbrar({ invoice_id: inv, receptor_id: 4, moneda: 'USD', tc_fuente: 'banxico', confirmar: true }),
+        { invoice_id: inv, confirmar: true, receptor_id: 4, moneda: 'usd', tc_fuente: 'banxico' });
+    assert.deepEqual(validateTimbrar({ invoice_id: inv, partes: [{ importe: 100 }], confirmar: true }), { invoice_id: inv, partes: [{ importe: 100 }], confirmar: true });
+    assert.deepEqual(validateTimbrar({ agrupado: { invoice_ids: ['1', '2'] }, receptor_id: 'principal', confirmar: true }),
+        { agrupado: { invoice_ids: ['1', '2'] }, receptor_id: 'principal', confirmar: true });
+    assert.throws(() => validateTimbrar({ agrupado: { invoice_ids: ['1', '2'] }, invoice_id: '1', confirmar: true }), /no van/);
+    assert.throws(() => validateTimbrar({ agrupado: { invoice_ids: ['1', '2'] } }), /confirmar/);
+
+    assert.deepEqual(validateSustituir({ confirmar: true, receptor_id: 2, confirmar_tipo_cambio: true }), { confirmar: true, receptor_id: 2, confirmar_tipo_cambio: true });
+    assert.throws(() => validateSustituir({ receptor_id: 2 }), /confirmar/);
+
+    assert.deepEqual(validatePrepararComplemento({ documentos: [{ cfdi_id: '5', importe: 45.08 }, { cfdi_id: 6, importe: 54.92 }] }), { documentos: [{ cfdi_id: 5, importe: 45.08 }, { cfdi_id: 6, importe: 54.92 }] });
+    assert.throws(() => validatePrepararComplemento({ documentos: [{ cfdi_id: 5, importe: 1 }, { cfdi_id: 5, importe: 2 }] }), /repetido/);
+    assert.throws(() => validatePrepararComplemento({ documentos: [{ cfdi_id: 5, importe: 1.234 }] }), /2 decimales/);
+    assert.deepEqual(validateComplemento({ payment_id: '9', confirmar: true, documentos: [{ cfdi_id: 5, importe: 10 }] }), { payment_id: '9', confirmar: true, documentos: [{ cfdi_id: 5, importe: 10 }] });
+
+    assert.ok(conTrabajo({ cfdi_id: 1 }) && conTrabajo({ cfdi_ids: [5, 6] }) && conTrabajo({ complementos: [{ cfdi_id: 7 }] }));
+    assert.ok(!conTrabajo({ cfdi_ids: [] }) && !conTrabajo({ complementos: [{}] }) && !conTrabajo(null));
+});
+
+test('fase 3: rutas de ReportesSandbox', async () => {
+    const calls = [];
+    const api = { request: async (m, p, o) => { calls.push([m, p, o.params ?? null, o.data ?? null]); return m === 'post' && /timbrar|sustituir$/.test(p) ? { cfdi_ids: [5, 6], cfdi_id: p.endsWith('sustituir') ? 11 : undefined } : {}; } };
+    const s = new CfdiService('636939444', { api });
+    await s.prepararDivision({ invoice_id: '1', agrupar: 'concepto', moneda: 'eur' });
+    await s.prepararAgrupado({ invoice_ids: ['1', '2'], receptor_id: 3 });
+    await s.vistaSustituto('9', { receptor_id: '2' });
+    await s.sustituir('9', { confirmar: true });
+    await s.razonesSociales('446794000018976759', { activa: '1', x: 'y' });
+    await s.prepararComplementoManual('183', { documentos: [{ cfdi_id: 2, importe: 10 }] });
+    await s.timbrar({ invoice_id: '1', partes: [{ importe: 10 }], confirmar: true });
+    assert.deepEqual(calls.map(c => [c[0], c[1], c[2], c[3]]), [
+        ['post', '/cfdi/preparar-division', null, { invoice_id: '1', agrupar: 'concepto', moneda: 'eur' }],
+        ['post', '/cfdi/preparar-agrupado', null, { invoice_ids: ['1', '2'], receptor_id: 3 }],
+        ['get', '/cfdi/9/sustituir', { receptor_id: 2 }, null],
+        ['post', '/cfdi/9/sustituir', null, { confirmar: true }],
+        ['get', '/clientes/446794000018976759/razones-sociales', { activa: '1' }, null],
+        ['post', '/cfdi/complemento/preparar/183', null, { documentos: [{ cfdi_id: 2, importe: 10 }] }],
+        ['post', '/cfdi/timbrar', null, { invoice_id: '1', partes: [{ importe: 10 }], confirmar: true }],
+    ]);
+    await assert.rejects(s.razonesSociales('abc'), /cliente/);
+    await assert.rejects(s.vistaSustituto('x'), /CFDI/);
 });

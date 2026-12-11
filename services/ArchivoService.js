@@ -1,6 +1,6 @@
 import axios from 'axios';
 import DbConfigService from '../core/DbConfigService.js';
-import { CfdiError, validateMonedaTc } from './CfdiService.js';
+import { CfdiError, validateOpciones } from './CfdiService.js';
 
 // Archivos binarios del CFDI (XML, PDF, acuse y el borrador de vista previa). No pasan por
 // core/PrebillApiClient (solo acepta JSON); usan la misma conexión de cm_global_vars.
@@ -67,7 +67,7 @@ export default class ArchivoService {
     async borrador(invoiceId, formato = 'pdf', opciones = {}) {
         if (!booksId(invoiceId)) throw new CfdiError('ID de factura inválido.');
         if (!['pdf', 'xml'].includes(formato)) throw new CfdiError('Formato inválido: pdf o xml.');
-        const params = { ...validateMonedaTc(opciones), borrador: '1', ...(formato === 'xml' ? { formato: 'xml' } : {}) };
+        const params = { ...validateOpciones(opciones), borrador: '1', ...(formato === 'xml' ? { formato: 'xml' } : {}) };
         return this.traer(`/cfdi/preparar/${invoiceId}`, params, formato, `Borrador-${invoiceId}.${formato}`);
     }
 }
