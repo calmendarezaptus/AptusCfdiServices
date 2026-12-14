@@ -1,6 +1,7 @@
 "use strict";
 // Función del proyecto CFDI (Catalyst). Todo pasa por ReportesSandbox (proveedor `aptus`), que llama a la
-// API v2 de facturación en MODO PRUEBA. Esta función no recibe credenciales del PAC ni escribe en Books.
+// API v2 de facturación en MODO PRUEBA. Esta función no recibe credenciales del PAC ni escribe en Books
+// (ReportesSandbox adjunta los archivos en Books; aquí solo se consultan y se reintentan).
 // Timbrar, complementar y cancelar exigen `confirmar: true`.
 import express from 'express';
 import dotenv from 'dotenv';
@@ -21,6 +22,7 @@ const route = (internalMessage, handler, status = 200) => async (req, res) => {
 const archivo = (internalMessage, handler) => async (req, res) => {
     try {
         const f = await handler(req);
+        if (f.fuente) res.set('X-Archivo-Fuente', f.fuente);
         res.set({ 'Content-Type': f.contentType, 'Content-Disposition': `${req.query.descargar === '1' ? 'attachment' : 'inline'}; filename="${f.filename}"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
         return res.send(f.body);
     } catch (error) { return sendError(res, error, internalMessage); }
@@ -36,11 +38,13 @@ app.get('/:organizationId/cfdi/preparar/:invoiceId/borrador', archivo('Error int
 app.get('/:organizationId/cfdi/complemento/preparar/:paymentId', route('Error interno preparando el complemento.', req => cfdi(req).prepararComplemento(req.params.paymentId, req.query)));
 app.get('/:organizationId/pagos-por-complementar', route('Error interno consultando los pagos.', req => cfdi(req).pagos()));
 app.get('/:organizationId/cfdi', route('Error interno consultando los CFDI.', req => cfdi(req).lista(req.query)));
+app.get('/:organizationId/cfdi/adjuntos-pendientes', route('Error interno consultando los adjuntos pendientes.', req => cfdi(req).adjuntosPendientes()));
 app.get('/:organizationId/cfdi/:cfdiId', route('Error interno consultando el CFDI.', req => cfdi(req).get(req.params.cfdiId, req.query)));
 app.get('/:organizationId/cfdi/:cfdiId/sustituir', route('Error interno preparando el sustituto.', req => cfdi(req).vistaSustituto(req.params.cfdiId, req.query)));
 app.get('/:organizationId/clientes/:clienteId/razones-sociales', route('Error interno consultando las razones sociales.', req => cfdi(req).razonesSociales(req.params.clienteId, req.query)));
 app.get('/:organizationId/cfdi/:cfdiId/cancelable', route('Error interno revisando la cancelación.', req => cfdi(req).cancelable(req.params.cfdiId, req.query)));
 app.get('/:organizationId/cfdi/:cfdiId/estatus', route('Error interno consultando el estatus.', req => cfdi(req).estatus(req.params.cfdiId)));
+app.get('/:organizationId/cfdi/:cfdiId/adjuntos', route('Error interno consultando los adjuntos.', req => cfdi(req).adjuntos(req.params.cfdiId)));
 app.get('/:organizationId/cfdi/:cfdiId/:archivo', archivo('Error interno descargando el archivo.', req => archivos(req).cfdi(req.params.cfdiId, req.params.archivo, req.query)));
 
 // Vistas previas por POST (no timbran ni escriben): llevan listas en el cuerpo.
@@ -52,6 +56,8 @@ app.post('/:organizationId/cfdi/complemento/preparar/:paymentId', route('Error i
 app.post('/:organizationId/cfdi/timbrar', route('Error interno timbrando.', req => cfdi(req).timbrar(req.body), 202));
 app.post('/:organizationId/cfdi/complemento', route('Error interno timbrando el complemento.', req => cfdi(req).complemento(req.body), 202));
 app.post('/:organizationId/cfdi/:cfdiId/sustituir', route('Error interno timbrando el sustituto.', req => cfdi(req).sustituir(req.params.cfdiId, req.body), 202));
+app.post('/:organizationId/cfdi/:cfdiId/adjuntar', route('Error interno subiendo los adjuntos a Books.', req => cfdi(req).adjuntar(req.params.cfdiId, req.body)));
+app.delete('/:organizationId/cfdi/:cfdiId/adjuntos', route('Error interno quitando los adjuntos de Books.', req => cfdi(req).borrarAdjuntos(req.params.cfdiId, req.body)));
 app.post('/:organizationId/cfdi/:cfdiId/cancelar', route('Error interno cancelando.', req => cfdi(req).cancelar(req.params.cfdiId, req.body)));
 
 // ── Catálogos de apoyo ──

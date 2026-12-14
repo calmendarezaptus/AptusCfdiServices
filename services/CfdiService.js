@@ -272,6 +272,12 @@ export default class CfdiService {
         if (query.sustituto) { if (typeof query.sustituto !== 'string' || !UUID.test(query.sustituto)) throw new CfdiError('UUID sustituto inválido.'); params.sustituto = query.sustituto.toUpperCase(); }
         return this.api.request('get', `/cfdi/${id}/cancelable`, { params, stage: 'cfdi_cancelable', timeout: 25000 });
     }
+    // Archivos del CFDI adjuntos en Books (ReportesSandbox ya no los guarda en disco).
+    async adjuntosPendientes() { return this.api.request('get', '/cfdi/adjuntos-pendientes', { stage: 'cfdi_adjuntos_pendientes', timeout: 25000 }); }
+    async adjuntos(id) {
+        if (!localId(id)) throw new CfdiError('ID de CFDI inválido.');
+        return this.api.request('get', `/cfdi/${id}/adjuntos`, { stage: 'cfdi_adjuntos' });
+    }
     async estatus(id) {
         if (!localId(id)) throw new CfdiError('ID de CFDI inválido.');
         return this.api.request('get', `/cfdi/${id}/estatus`, { stage: 'cfdi_estatus', timeout: 25000 });
@@ -292,6 +298,22 @@ export default class CfdiService {
         if (!localId(id)) throw new CfdiError('ID de CFDI inválido.');
         const data = await this.api.request('post', `/cfdi/${id}/sustituir`, { data: validateSustituir(body), stage: 'cfdi_sustituir', timeout: 25000 });
         if (!conTrabajo(data)) throw unexpected('el trabajo del sustituto');
+        return data;
+    }
+    // Reintenta subir a Books los adjuntos pendientes o con error.
+    async adjuntar(id, body) {
+        if (!localId(id)) throw new CfdiError('ID de CFDI inválido.');
+        confirmado(body);
+        const data = await this.api.request('post', `/cfdi/${id}/adjuntar`, { data: { confirmar: true }, stage: 'cfdi_adjuntar', timeout: 28000 });
+        if (!isObject(data)) throw unexpected('los adjuntos');
+        return data;
+    }
+    // Quita de Books los adjuntos de un CFDI de PRUEBA (ReportesSandbox responde 403 con uno real).
+    async borrarAdjuntos(id, body) {
+        if (!localId(id)) throw new CfdiError('ID de CFDI inválido.');
+        confirmado(body);
+        const data = await this.api.request('delete', `/cfdi/${id}/adjuntos`, { data: { confirmar: true }, stage: 'cfdi_borrar_adjuntos', timeout: 28000 });
+        if (!isObject(data)) throw unexpected('los adjuntos');
         return data;
     }
     async cancelar(id, body) {

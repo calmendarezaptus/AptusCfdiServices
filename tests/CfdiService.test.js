@@ -50,9 +50,10 @@ test('servicio: rutas de ReportesSandbox, cuerpos limpios y respuestas revisadas
 test('archivos: binario con el tipo correcto; errores sin el token', async () => {
     const config = { get: async () => ({ endpoint: 'https://x.test/api/', token: 'S3CR3T' }) };
     const calls = [];
-    const pdf = new ArchivoService('636939444', { config, http: { request: async o => { calls.push(o); return { headers: { 'content-type': 'application/pdf' }, data: Buffer.from('%PDF') }; } } });
+    const pdf = new ArchivoService('636939444', { config, http: { request: async o => { calls.push(o); return { headers: { 'content-type': 'application/pdf', 'x-archivo-fuente': calls.length === 1 ? 'books' : 'otra' }, data: Buffer.from('%PDF') }; } } });
     const r = await pdf.cfdi('7', 'acuse');
     assert.equal(r.filename, 'CFDI-7-acuse.pdf');
+    assert.equal(r.fuente, 'books');
     assert.equal(calls[0].url, 'https://x.test/api/cfdi/7/acuse');
     assert.equal(calls[0].responseType, 'arraybuffer');
     await pdf.borrador('446794000021109021');

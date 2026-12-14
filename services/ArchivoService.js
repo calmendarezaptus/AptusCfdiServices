@@ -12,6 +12,8 @@ const localId = v => typeof v === 'string' && /^\d{1,12}$/.test(v);
 const booksId = v => typeof v === 'string' && /^\d{1,25}$/.test(v);
 export const ARCHIVOS = ['xml', 'pdf', 'acuse'];
 
+// De dónde salió el archivo en ReportesSandbox (encabezado X-Archivo-Fuente).
+export const FUENTES = ['cola', 'local', 'books', 'api'];
 const TIPOS = { pdf: /application\/pdf/, xml: /(application|text)\/xml/ };
 
 function errorDe(cause) {
@@ -48,7 +50,8 @@ export default class ArchivoService {
         } catch (cause) { throw errorDe(cause); }
         const type = String(response.headers?.['content-type'] ?? '');
         if (!TIPOS[formato].test(type)) throw new CfdiError('El servicio de Aptus devolvió un archivo inesperado.', 502, { stage: 'archivo' });
-        return { contentType: formato === 'pdf' ? 'application/pdf' : 'application/xml; charset=utf-8', filename, body: Buffer.from(response.data) };
+        const fuente = String(response.headers?.['x-archivo-fuente'] ?? '');
+        return { fuente: FUENTES.includes(fuente) ? fuente : null, contentType: formato === 'pdf' ? 'application/pdf' : 'application/xml; charset=utf-8', filename, body: Buffer.from(response.data) };
     }
 
     // XML, PDF (con la leyenda de cancelación vigente, u `original=1` sin ella) o acuse (PDF o `formato=xml`).
