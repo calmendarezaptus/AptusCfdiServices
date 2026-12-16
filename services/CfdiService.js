@@ -191,7 +191,7 @@ export function validateCancelar(body) {
 
 // Filtros de la lista GET /cfdi (los demás no se reenvían).
 const FILTROS = {
-    origen: v => ['aptus', 'interno'].includes(v),
+    origen: v => ['aptus', 'interno', 'creator'].includes(v), // creator: importados de la app de Creator (proveedor hibrido)
     tipo: v => ['I', 'E', 'P'].includes(v),
     estado: v => v.split(',').every(e => ['timbrando', 'vigente', 'cancelacion_en_proceso', 'cancelado', 'error'].includes(e)),
     invoice_id: booksId, payment_id: booksId,

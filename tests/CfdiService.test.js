@@ -26,7 +26,8 @@ test('cancelar: motivo 01-04; sustituto solo y siempre con 01', () => {
 test('lista: solo filtros conocidos', () => {
     assert.deepEqual(validateLista({ tipo: 'P', estado: 'vigente,cancelado', invoice_number: 'INV-000856', otro: 'x', token: 'y' }), { tipo: 'P', estado: 'vigente,cancelado', invoice_number: 'INV-000856' });
     assert.throws(() => validateLista({ estado: 'borrado' }), /estado/);
-    assert.throws(() => validateLista({ origen: 'creator' }), /origen/);
+    assert.deepEqual(validateLista({ origen: 'creator' }), { origen: 'creator' });
+    assert.throws(() => validateLista({ origen: 'books' }), /origen/);
 });
 
 test('servicio: rutas de ReportesSandbox, cuerpos limpios y respuestas revisadas', async () => {
