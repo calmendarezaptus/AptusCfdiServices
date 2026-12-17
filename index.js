@@ -9,11 +9,14 @@ import CfdiService from './services/CfdiService.js';
 import ArchivoService from './services/ArchivoService.js';
 import { registerCatalogRoutes } from './core/catalogs.js';
 import { sendError } from './core/http.js';
+import { usarPase } from './core/pase.js';
 
 dotenv.config();
 
 const app = express();
 app.use(express.json());
+// "Entrar con Zoho": verifica el pase (X-Aptus-Pase) y expone GET /:org/auth/yo. Modo por APTUS_AUTH_MODO (observar por omisión).
+usarPase(app);
 
 const route = (internalMessage, handler, status = 200) => async (req, res) => {
     try { return res.status(status).json(await handler(req)); }
