@@ -55,9 +55,19 @@ export function validateReceptor(src = {}) {
     if (typeof s !== 'string' || !RAZON_ID.test(s) || Number(s) < 1) throw new CfdiError('receptor_id debe ser "principal" o el id de una razón social.');
     return { receptor_id: Number(s) };
 }
-// Opciones comunes de una vista previa o un timbrado: receptor, moneda y tipo de cambio.
+// Un solo concepto de honorarios (1) o detallado (0), o el nombre del concepto. Ausente = lo que sugiera el servidor.
+export function validateConceptoUnico(src = {}) {
+    const v = src.concepto_unico;
+    if (v === undefined || v === null || v === '') return {};
+    if (v === true || v === 1 || v === '1' || v === 'true') return { concepto_unico: 1 };
+    if (v === false || v === 0 || v === '0' || v === 'false') return { concepto_unico: 0 };
+    // También el nombre de un concepto (honorarios, gastos…), como lo acepta hoy ReportesSandbox.
+    if (typeof v === 'string' && /^[a-z][a-z_]{0,39}$/.test(v)) return { concepto_unico: v };
+    throw new CfdiError('concepto_unico debe ser 1 (un solo concepto), 0 (detallado) o el nombre de un concepto.');
+}
+// Opciones comunes de una vista previa o un timbrado: receptor, moneda, tipo de cambio y concepto único.
 export function validateOpciones(src = {}, { conMoneda = true, conReceptor = true } = {}) {
-    return { ...(conReceptor ? validateReceptor(src) : {}), ...validateMonedaTc(src, { conMoneda }) };
+    return { ...(conReceptor ? validateReceptor(src) : {}), ...validateMonedaTc(src, { conMoneda }), ...validateConceptoUnico(src) };
 }
 
 const SOLICITUD = /^[\w-]{8,64}$/;
