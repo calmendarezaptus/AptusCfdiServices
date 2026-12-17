@@ -170,12 +170,11 @@ test('fase 3: rutas de ReportesSandbox', async () => {
 
 test('concepto único: 1 / 0, ausente = lo que sugiera el servidor', async () => {
     assert.deepEqual(validateConceptoUnico({}), {});
-    assert.deepEqual(validateConceptoUnico({ concepto_unico: '' }), {});
     for (const v of [true, 1, '1', 'true']) assert.deepEqual(validateConceptoUnico({ concepto_unico: v }), { concepto_unico: 1 });
-    for (const v of [false, 0, '0', 'false']) assert.deepEqual(validateConceptoUnico({ concepto_unico: v }), { concepto_unico: 0 });
+    for (const v of ['', false, 0, '0', 'false']) assert.deepEqual(validateConceptoUnico({ concepto_unico: v }), { concepto_unico: '' });
     assert.deepEqual(validateConceptoUnico({ concepto_unico: 'honorarios' }), { concepto_unico: 'honorarios' });
     for (const v of ['1;2', 'Honorarios', 'a b', 2, {}]) assert.throws(() => validateConceptoUnico({ concepto_unico: v }), /concepto_unico/);
-    assert.deepEqual(validateTimbrar({ invoice_id: '446794000021109021', confirmar: true, concepto_unico: false }), { invoice_id: '446794000021109021', confirmar: true, concepto_unico: 0 });
+    assert.deepEqual(validateTimbrar({ invoice_id: '446794000021109021', confirmar: true, concepto_unico: false }), { invoice_id: '446794000021109021', confirmar: true, concepto_unico: '' });
     const calls = []
     const s = new CfdiService('1', { api: { request: async (...a) => { calls.push(a); return { bloqueantes: [] } } } })
     await s.preparar('446794000021109021', { concepto_unico: '1', otro: 'x' })
