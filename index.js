@@ -39,6 +39,7 @@ app.get('/:organizationId/cfdi/catalogos-fiscales', route('Error interno consult
 app.get('/:organizationId/cfdi/pendientes', route('Error interno consultando las facturas por timbrar.', req => cfdi(req).pendientes(req.query)));
 app.get('/:organizationId/cfdi/preparar/:invoiceId', route('Error interno preparando el CFDI.', req => cfdi(req).preparar(req.params.invoiceId, req.query)));
 app.get('/:organizationId/cfdi/preparar/:invoiceId/borrador', archivo('Error interno generando la vista previa.', req => archivos(req).borrador(req.params.invoiceId, req.query.formato || 'pdf', req.query)));
+app.get('/:organizationId/cfdi/complemento/preparar/:paymentId/borrador', archivo('Error interno generando la vista previa del complemento.', req => archivos(req).borradorComplemento(req.params.paymentId, req.query.formato || 'pdf', req.query)));
 app.get('/:organizationId/cfdi/complemento/preparar/:paymentId', route('Error interno preparando el complemento.', req => cfdi(req).prepararComplemento(req.params.paymentId, req.query)));
 app.get('/:organizationId/pagos-por-complementar', route('Error interno consultando los pagos.', req => cfdi(req).pagos()));
 app.get('/:organizationId/cfdi', route('Error interno consultando los CFDI.', req => cfdi(req).lista(req.query)));
@@ -55,6 +56,11 @@ app.get('/:organizationId/cfdi/:cfdiId/:archivo', archivo('Error interno descarg
 app.post('/:organizationId/cfdi/preparar-division', route('Error interno preparando la división.', req => cfdi(req).prepararDivision(req.body)));
 app.post('/:organizationId/cfdi/preparar-agrupado', route('Error interno preparando el agrupado.', req => cfdi(req).prepararAgrupado(req.body)));
 app.post('/:organizationId/cfdi/complemento/preparar/:paymentId', route('Error interno preparando el complemento.', req => cfdi(req).prepararComplementoManual(req.params.paymentId, req.body)));
+
+// Vistas previas en PDF o XML (borrador sin timbrar; no consumen la llave ni escriben). ?formato=pdf|xml
+app.post('/:organizationId/cfdi/preparar-division/borrador', archivo('Error interno generando la vista previa.', req => archivos(req).borradorDivision(req.body, req.query.formato || 'pdf')));
+app.post('/:organizationId/cfdi/preparar-agrupado/borrador', archivo('Error interno generando la vista previa.', req => archivos(req).borradorAgrupado(req.body, req.query.formato || 'pdf')));
+app.post('/:organizationId/cfdi/complemento/preparar/:paymentId/borrador', archivo('Error interno generando la vista previa del complemento.', req => archivos(req).borradorComplementoManual(req.params.paymentId, req.body, req.query.formato || 'pdf')));
 
 // ── Escrituras (modo prueba) ─────────────────────────────────────────────────
 app.post('/:organizationId/cfdi/timbrar', route('Error interno timbrando.', req => cfdi(req).timbrar(req.body), 202));

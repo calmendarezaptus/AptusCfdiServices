@@ -10,7 +10,7 @@ test('rutas: lecturas, validación sin red, escrituras con confirmar', async () 
     const original = console.error; console.error = () => {};
     try {
         for (const path of ['/cfdi/proveedor', '/cfdi/pendientes', '/cfdi', '/cfdi/7', '/cfdi/7/estatus', '/cfdi/7/cancelable', '/cfdi/7/acuse?formato=xml', '/cfdi/7/pdf?original=1', '/cfdi/preparar/1?moneda=mxn&tc_fuente=banxico', '/cfdi/7/pdf', '/cfdi/7/acuse', '/cfdi/preparar/446794000021109021',
-            '/cfdi/preparar/446794000021109021/borrador', '/cfdi/complemento/preparar/183', '/pagos-por-complementar', '/clientes', '/cfdi/7/sustituir', '/clientes/446794000018976759/razones-sociales', '/cfdi/adjuntos-pendientes', '/cfdi/7/adjuntos']) {
+            '/cfdi/preparar/446794000021109021/borrador', '/cfdi/complemento/preparar/183/borrador', '/cfdi/complemento/preparar/183/borrador?formato=xml&complemento=2', '/cfdi/complemento/preparar/183', '/pagos-por-complementar', '/clientes', '/cfdi/7/sustituir', '/clientes/446794000018976759/razones-sociales', '/cfdi/adjuntos-pendientes', '/cfdi/7/adjuntos']) {
             const r = await send('GET', path);
             assert.equal(r.status, 503, path);
             assert.equal((await r.json()).stage, 'connection');
@@ -29,6 +29,9 @@ test('rutas: lecturas, validación sin red, escrituras con confirmar', async () 
             assert.equal((await send('POST', path, body)).status, 503, path);
         }
         assert.equal((await send('POST', '/cfdi/preparar-division', { invoice_id: '1' })).status, 400);
+        for (const [path, body] of [['/cfdi/preparar-division/borrador?formato=xml', { invoice_id: '1', agrupar: 'concepto', parte: 1 }], ['/cfdi/preparar-agrupado/borrador', { invoice_ids: ['1', '2'] }], ['/cfdi/complemento/preparar/183/borrador?formato=xml', {}]]) assert.equal((await send('POST', path, body)).status, 503, path);
+        assert.equal((await send('POST', '/cfdi/preparar-agrupado/borrador?formato=zip', { invoice_ids: ['1', '2'] })).status, 400);
+        assert.equal((await send('GET', '/cfdi/complemento/preparar/183/borrador?complemento=99')).status, 400);
         assert.equal((await send('POST', '/cfdi/preparar-agrupado', { invoice_ids: ['1'] })).status, 400);
         assert.equal((await send('POST', '/cfdi/7/sustituir', {})).status, 400);
         assert.equal((await send('GET', '/cfdi/7/sustituir?receptor_id=x')).status, 400);

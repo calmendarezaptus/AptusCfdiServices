@@ -200,3 +200,28 @@ test('datos fiscales: tipo de receptor y sus datos', () => {
     assert.deepEqual(validateFiscales({ tipo_receptor: 'extranjero', residencia_fiscal: 'usa', num_reg_id_trib: 'Ab-12 3' }), { tipo_receptor: 'extranjero', residencia_fiscal: 'USA', num_reg_id_trib: 'Ab-12 3' });
     for (const b of [{ tipo_receptor: 'Nacional' }, { tipo_receptor: 'otro' }, { rfc: 'ABC' }, { cp: '1234' }, { residencia_fiscal: 'US' }, { num_reg_id_trib: 'x'.repeat(41) }]) assert.throws(() => validateFiscales(b), /inválido/);
 });
+
+test('vistas previas en PDF/XML: división, agrupado y complementos', async () => {
+    const { default: ArchivoService } = await import('../services/ArchivoService.js');
+    const pedidas = [];
+    const http = { request: async cfg => { pedidas.push(cfg); return { data: Buffer.from(cfg.params.formato === 'xml' || cfg.data?.formato === 'xml' ? '<x/>' : '%PDF'), headers: { 'content-type': (cfg.params.formato === 'xml' || cfg.data?.formato === 'xml') ? 'application/xml' : 'application/pdf', 'x-archivo-fuente': 'plantilla:wsComPagoPDF_VP_v40_AvaFirm' } }; } };
+    const a = new ArchivoService('636939444', { http, config: { get: async () => ({ endpoint: 'https://x/api', token: 't' }) } });
+    const d = await a.borradorDivision({ invoice_id: '1', agrupar: 'concepto', parte: 2 }, 'xml');
+    assert.equal(pedidas[0].method, 'post'); assert.equal(pedidas[0].url, 'https://x/api/cfdi/preparar-division');
+    assert.deepEqual(pedidas[0].data, { invoice_id: '1', agrupar: 'concepto', borrador: true, parte: 2, formato: 'xml' });
+    assert.equal(d.contentType, 'application/xml; charset=utf-8');
+    await a.borradorAgrupado({ invoice_ids: ['1', '2'], consolidar: true, moneda: 'mxn' }, 'pdf');
+    assert.deepEqual(pedidas[1].data, { invoice_ids: ['1', '2'], consolidar: true, moneda: 'mxn', borrador: true, formato: 'pdf' });
+    const c = await a.borradorComplemento('183', 'pdf', { complemento: '2', tc_fuente: 'banxico' });
+    assert.equal(pedidas[2].method, 'get'); assert.equal(pedidas[2].url, 'https://x/api/cfdi/complemento/preparar/183');
+    assert.deepEqual(pedidas[2].params, { tc_fuente: 'banxico', borrador: '1', formato: 'pdf', complemento: 2, token: 't' });
+    assert.equal(c.fuente, 'plantilla:wsComPagoPDF_VP_v40_AvaFirm');
+    await a.borradorComplementoManual('183', { documentos: [{ cfdi_id: 5, importe: 10 }] }, 'xml');
+    assert.deepEqual(pedidas[3].data, { documentos: [{ cfdi_id: 5, importe: 10 }], borrador: true, complemento: 1, formato: 'xml' });
+    await assert.rejects(a.borradorDivision({ invoice_id: '1', agrupar: 'concepto', parte: 0 }), /parte/);
+    await assert.rejects(a.borradorComplemento('183', 'json'), /Formato/);
+    await assert.rejects(a.borradorComplemento('x', 'pdf'), /pago/);
+    // 422 con bloqueantes: van dentro del mensaje.
+    const mal = new ArchivoService('636939444', { http: { request: async () => { throw { response: { status: 422, data: Buffer.from(JSON.stringify({ error: 'No se puede', bloqueantes: ['Falta RFC'], detalle: { message: 'CFDI40147' } })) } }; } }, config: { get: async () => ({ endpoint: 'https://x', token: 't' }) } });
+    await assert.rejects(mal.borradorAgrupado({ invoice_ids: ['1', '2'] }), e => e.status === 422 && e.message === 'No se puede · Falta RFC · CFDI40147');
+});
