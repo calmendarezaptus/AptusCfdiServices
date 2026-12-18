@@ -1,12 +1,13 @@
 "use strict";
 // Función del proyecto CFDI (Catalyst). Todo pasa por ReportesSandbox (proveedor `aptus`), que llama a la
 // API v2 de facturación en MODO PRUEBA. Esta función no recibe credenciales del PAC ni escribe en Books
-// (ReportesSandbox adjunta los archivos en Books; aquí solo se consultan y se reintentan).
+// (ReportesSandbox adjunta los archivos en Books y, con /pagos/registrar, crea el pago en Books).
 // Timbrar, complementar y cancelar exigen `confirmar: true`.
 import express from 'express';
 import dotenv from 'dotenv';
 import CfdiService from './services/CfdiService.js';
 import ArchivoService from './services/ArchivoService.js';
+import RegistrarPagoService from './services/RegistrarPagoService.js';
 import { registerCatalogRoutes } from './core/catalogs.js';
 import { sendError } from './core/http.js';
 import { usarPase } from './core/pase.js';
@@ -32,6 +33,7 @@ const archivo = (internalMessage, handler) => async (req, res) => {
 };
 const cfdi = req => new CfdiService(req.params.organizationId, { req });
 const archivos = req => new ArchivoService(req.params.organizationId, { req });
+const pagos = req => new RegistrarPagoService(req.params.organizationId, { req });
 
 // ── Lecturas ─────────────────────────────────────────────────────────────────
 app.get('/:organizationId/cfdi/proveedor', route('Error interno consultando el proveedor de CFDI.', req => cfdi(req).proveedor()));
@@ -69,6 +71,14 @@ app.post('/:organizationId/cfdi/:cfdiId/sustituir', route('Error interno timbran
 app.post('/:organizationId/cfdi/:cfdiId/adjuntar', route('Error interno subiendo los adjuntos a Books.', req => cfdi(req).adjuntar(req.params.cfdiId, req.body)));
 app.delete('/:organizationId/cfdi/:cfdiId/adjuntos', route('Error interno quitando los adjuntos de Books.', req => cfdi(req).borrarAdjuntos(req.params.cfdiId, req.body)));
 app.post('/:organizationId/cfdi/:cfdiId/cancelar', route('Error interno cancelando.', req => cfdi(req).cancelar(req.params.cfdiId, req.body)));
+
+// ── Registrar un pago en Books y timbrar su complemento (ReportesSandbox hace ambas cosas) ──
+app.get('/:organizationId/pagos/opciones', route('Error interno consultando las opciones del pago.', req => pagos(req).opciones(req.query)));
+app.get('/:organizationId/pagos/operacion/:operacionId', route('Error interno consultando la operación del pago.', req => pagos(req).operacion(req.params.operacionId)));
+app.post('/:organizationId/pagos/preparar', route('Error interno preparando el pago.', req => pagos(req).preparar(req.body)));
+app.post('/:organizationId/pagos/registrar', route('Error interno registrando el pago.', req => pagos(req).registrar(req.body), 202));
+app.get('/:organizationId/pagos/operaciones', route('Error interno consultando las operaciones de pago.', req => pagos(req).operaciones()));
+app.post('/:organizationId/pagos/operacion/:operacionId/:accion', route('Error interno en la operación del pago.', req => pagos(req).accion(req.params.operacionId, req.params.accion, req.body)));
 
 // ── Catálogos de apoyo ──
 export const CATALOGS = { clientes: [] };
