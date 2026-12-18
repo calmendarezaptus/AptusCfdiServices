@@ -70,7 +70,17 @@ export default class ArchivoService {
             response = await this.http.request({ method, url, params: { ...params, token: connection.token }, ...(data ? { data } : {}), timeout: ARCHIVO_TIMEOUT, responseType: 'arraybuffer', maxContentLength: MAX_BYTES });
         } catch (cause) { throw errorDe(cause); }
         const type = String(response.headers?.['content-type'] ?? '');
-        if (!TIPOS[formato].test(type)) throw new CfdiError('El servicio de Aptus devolvió un archivo inesperado.', 502, { stage: 'archivo' });
+        if (!TIPOS[formato].test(type)) {
+            // Si vino JSON en lugar del archivo, decir qué fue (su error, o solo sus claves) para poder corregirlo.
+            let detalle = '';
+            if (/json/i.test(type)) {
+                try {
+                    const j = JSON.parse(Buffer.from(response.data).toString('utf8'));
+                    detalle = typeof j?.error === 'string' ? j.error : j && typeof j === 'object' ? `devolvió datos (${Object.keys(j).slice(0, 8).join(', ')}) en lugar del archivo` : '';
+                } catch { /* no era JSON válido */ }
+            }
+            throw new CfdiError(`El servicio de Aptus devolvió un archivo inesperado${detalle ? ': ' + detalle : ''}.`, 502, { stage: 'archivo' });
+        }
         const fuente = String(response.headers?.['x-archivo-fuente'] ?? '');
         return { fuente: fuenteValida(fuente) ? fuente : null, contentType: formato === 'pdf' ? 'application/pdf' : 'application/xml; charset=utf-8', filename, body: Buffer.from(response.data) };
     }
@@ -121,7 +131,11 @@ export default class ArchivoService {
         formatoBorrador(formato);
         const complemento = indice(body?.complemento, 'complemento', 50);
         const data = { ...validatePago(body), borrador: true, formato, complemento };
-        return this.traer('/pagos/preparar', {}, formato, `Borrador-complemento-pago-nuevo-${complemento}.${formato}`, { method: 'post', data });
+        const nombre = `Borrador-complemento-pago-nuevo-${complemento}.${formato}`;
+        // Ruta propia del borrador en el servidor; si no existe, la de preparar con borrador en el cuerpo.
+        try { return await this.traer('/pagos/preparar/borrador', { formato }, formato, nombre, { method: 'post', data }); }
+        catch (e) { if (e?.status !== 404 && e?.provider_status !== 404) throw e; }
+        return this.traer('/pagos/preparar', { borrador: '1', formato }, formato, nombre, { method: 'post', data });
     }
     // Igual, con reparto manual (documentos) en el cuerpo.
     async borradorComplementoManual(paymentId, body = {}, formato = 'pdf') {
