@@ -65,6 +65,9 @@ test('servicio: rutas de ReportesSandbox y validación de la respuesta', async (
     await assert.rejects(s.accion('41', 'borrar', { confirmar: true }, USUARIO), /Acción/);
     await s.operaciones();
     assert.equal(api.llamadas.at(-1).path, '/pagos/operaciones');
+    await s.operaciones({ limite: '20' });
+    assert.deepEqual(api.llamadas.at(-1).opts.params, { limite: '20' });
+    await assert.rejects(s.operaciones({ limite: 'x' }), /limite/);
     const raro = new RegistrarPagoService('636939444', { api: fakeApi({ ok: true }) });
     await assert.rejects(raro.registrar(REG, USUARIO), e => e.status === 502 && e.outcome_unknown === true);
 });
@@ -78,6 +81,7 @@ test('rutas de pagos: validación sin red y sin pase', async () => {
     try {
         for (const path of ['/pagos/opciones', '/pagos/operacion/41', '/pagos/operaciones']) assert.equal((await send('GET', path)).status, 503, path);
         assert.equal((await send('GET', '/pagos/opciones?customer_id=x')).status, 400);
+        assert.equal((await send('GET', '/pagos/operaciones?limite=x')).status, 400);
         assert.equal((await send('POST', '/pagos/preparar', PAGO)).status, 503);
         assert.equal((await send('POST', '/pagos/preparar', { ...PAGO, modo_pago: '' })).status, 400);
         assert.equal((await send('POST', '/pagos/registrar', PAGO)).status, 400);

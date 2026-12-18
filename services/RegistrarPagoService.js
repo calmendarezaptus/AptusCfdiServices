@@ -11,7 +11,7 @@ import { CfdiError, FUENTES_TC } from './CfdiService.js';
 //   GET  /pagos/operacion/:id                    avance
 //   POST /pagos/operacion/:id/reintentar         retoma lo que falló
 //   POST /pagos/operacion/:id/descartar          solo en error_pago
-//   GET  /pagos/operaciones                      últimas operaciones
+//   GET  /pagos/operaciones?limite=              últimas operaciones
 // Quién registró viaja en X-Aptus-Usuario-* (lo agrega PrebillApiClient cuando la llamada trae pase).
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -127,7 +127,11 @@ export default class RegistrarPagoService {
     async opciones(query = {}) {
         return this.api.request('get', '/pagos/opciones', { params: validateOpcionesPago(query), stage: 'pagos_opciones', timeout: 25000 });
     }
-    async operaciones() { return this.api.request('get', '/pagos/operaciones', { stage: 'pagos_operaciones' }); }
+    async operaciones(query = {}) {
+        const limite = query.limite;
+        if (limite !== undefined && (typeof limite !== 'string' || !/^\d{1,3}$/.test(limite) || Number(limite) < 1)) throw new CfdiError('limite debe ser un número de 1 a 999.');
+        return this.api.request('get', '/pagos/operaciones', { params: limite ? { limite } : {}, stage: 'pagos_operaciones' });
+    }
     async preparar(body = {}) {
         return this.api.request('post', '/pagos/preparar', { data: validatePago(body), stage: 'pagos_preparar', timeout: 25000 });
     }
