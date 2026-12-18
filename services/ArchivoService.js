@@ -1,5 +1,6 @@
 import axios from 'axios';
 import DbConfigService from '../core/DbConfigService.js';
+import { validatePago } from './RegistrarPagoService.js';
 import { CfdiError, validateAgrupado, validateDivision, validateMonedaTc, validateOpciones, validatePrepararComplemento } from './CfdiService.js';
 
 // Archivos binarios del CFDI (XML, PDF, acuse y el borrador de vista previa). No pasan por
@@ -114,6 +115,13 @@ export default class ArchivoService {
         const complemento = indice(query.complemento, 'complemento', 50);
         const params = { ...validateMonedaTc(query, { conMoneda: false }), borrador: '1', formato, complemento };
         return this.traer(`/cfdi/complemento/preparar/${paymentId}`, params, formato, `Borrador-complemento-${paymentId}-${complemento}.${formato}`);
+    }
+    // Vista previa del complemento de un pago que todavía no existe en Books (pestaña Registrar pago). No escribe.
+    async borradorPago(body = {}, formato = 'pdf') {
+        formatoBorrador(formato);
+        const complemento = indice(body?.complemento, 'complemento', 50);
+        const data = { ...validatePago(body), borrador: true, formato, complemento };
+        return this.traer('/pagos/preparar', {}, formato, `Borrador-complemento-pago-nuevo-${complemento}.${formato}`, { method: 'post', data });
     }
     // Igual, con reparto manual (documentos) en el cuerpo.
     async borradorComplementoManual(paymentId, body = {}, formato = 'pdf') {

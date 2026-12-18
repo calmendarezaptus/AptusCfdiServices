@@ -75,6 +75,8 @@ app.post('/:organizationId/cfdi/:cfdiId/cancelar', route('Error interno cancelan
 // ── Registrar un pago en Books y timbrar su complemento (ReportesSandbox hace ambas cosas) ──
 app.get('/:organizationId/pagos/opciones', route('Error interno consultando las opciones del pago.', req => pagos(req).opciones(req.query)));
 app.get('/:organizationId/pagos/operacion/:operacionId', route('Error interno consultando la operación del pago.', req => pagos(req).operacion(req.params.operacionId)));
+app.get('/:organizationId/pagos/tipo-cambio', route('Error interno consultando el tipo de cambio.', req => pagos(req).tipoCambio(req.query)));
+app.post('/:organizationId/pagos/preparar/borrador', archivo('Error interno generando la vista previa del complemento.', req => archivos(req).borradorPago(req.body, req.query.formato || 'pdf')));
 app.post('/:organizationId/pagos/preparar', route('Error interno preparando el pago.', req => pagos(req).preparar(req.body)));
 app.post('/:organizationId/pagos/registrar', route('Error interno registrando el pago.', req => pagos(req).registrar(req.body), 202));
 app.get('/:organizationId/pagos/operaciones', route('Error interno consultando las operaciones de pago.', req => pagos(req).operaciones(req.query)));

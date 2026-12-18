@@ -12,6 +12,8 @@ import { CfdiError, FUENTES_TC } from './CfdiService.js';
 //   POST /pagos/operacion/:id/reintentar         retoma lo que falló
 //   POST /pagos/operacion/:id/descartar          solo en error_pago
 //   GET  /pagos/operaciones?limite=              últimas operaciones
+//   GET  /pagos/tipo-cambio?fecha=&moneda=       tipo de cambio sugerido (FIX de Banxico) en moneda base de Books por 1 unidad del pago
+//   POST /pagos/preparar + borrador, formato     vista previa del complemento en PDF o XML (ArchivoService)
 // Quién registró viaja en X-Aptus-Usuario-* (lo agrega PrebillApiClient cuando la llamada trae pase).
 
 const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -96,6 +98,13 @@ export function validatePago(src = {}) {
     return out;
 }
 
+// Tipo de cambio sugerido para un pago: fecha (AAAA-MM-DD) y moneda (3 letras).
+export function validateTipoCambioPago(query = {}) {
+    if (!fechaValida(query.fecha)) throw new CfdiError('fecha debe tener el formato AAAA-MM-DD.');
+    if (typeof query.moneda !== 'string' || !/^[A-Za-z]{3}$/.test(query.moneda)) throw new CfdiError('moneda debe ser el código de 3 letras.');
+    return { fecha: query.fecha, moneda: query.moneda.toUpperCase() };
+}
+
 // Crea el pago en Books: exige confirmar y la clave de idempotencia (reintentarla no duplica el pago).
 export function validateRegistrar(body) {
     if (!isObject(body) || body.confirmar !== true) throw new CfdiError('Falta confirmar la operación (confirmar: true).');
@@ -126,6 +135,9 @@ export default class RegistrarPagoService {
     }
     async opciones(query = {}) {
         return this.api.request('get', '/pagos/opciones', { params: validateOpcionesPago(query), stage: 'pagos_opciones', timeout: 25000 });
+    }
+    async tipoCambio(query = {}) {
+        return this.api.request('get', '/pagos/tipo-cambio', { params: validateTipoCambioPago(query), stage: 'pagos_tipo_cambio', timeout: 25000 });
     }
     async operaciones(query = {}) {
         const limite = query.limite;

@@ -63,6 +63,10 @@ test('servicio: rutas de ReportesSandbox y validación de la respuesta', async (
     await assert.rejects(s.accion('41', 'descartar', {}, USUARIO), /confirmar/);
     await assert.rejects(s.accion('41', 'descartar', { confirmar: true }, { usuario: null, env: {} }), e => e.status === 401);
     await assert.rejects(s.accion('41', 'borrar', { confirmar: true }, USUARIO), /Acción/);
+    await s.tipoCambio({ fecha: '2026-12-18', moneda: 'mxn' });
+    assert.deepEqual(api.llamadas.at(-1).opts.params, { fecha: '2026-12-18', moneda: 'MXN' });
+    await assert.rejects(s.tipoCambio({ fecha: '18/12/2026', moneda: 'MXN' }), /fecha/);
+    await assert.rejects(s.tipoCambio({ fecha: '2026-12-18', moneda: 'PESOS' }), /moneda/);
     await s.operaciones();
     assert.equal(api.llamadas.at(-1).path, '/pagos/operaciones');
     await s.operaciones({ limite: '20' });
@@ -82,6 +86,11 @@ test('rutas de pagos: validación sin red y sin pase', async () => {
         for (const path of ['/pagos/opciones', '/pagos/operacion/41', '/pagos/operaciones']) assert.equal((await send('GET', path)).status, 503, path);
         assert.equal((await send('GET', '/pagos/opciones?customer_id=x')).status, 400);
         assert.equal((await send('GET', '/pagos/operaciones?limite=x')).status, 400);
+        assert.equal((await send('GET', '/pagos/tipo-cambio?fecha=2026-12-18&moneda=MXN')).status, 503);
+        assert.equal((await send('GET', '/pagos/tipo-cambio?fecha=x&moneda=MXN')).status, 400);
+        assert.equal((await send('POST', '/pagos/preparar/borrador?formato=pdf', PAGO)).status, 503);
+        assert.equal((await send('POST', '/pagos/preparar/borrador?formato=zip', PAGO)).status, 400);
+        assert.equal((await send('POST', '/pagos/preparar/borrador?formato=xml', { ...PAGO, complemento: 99 })).status, 400);
         assert.equal((await send('POST', '/pagos/preparar', PAGO)).status, 503);
         assert.equal((await send('POST', '/pagos/preparar', { ...PAGO, modo_pago: '' })).status, 400);
         assert.equal((await send('POST', '/pagos/registrar', PAGO)).status, 400);
