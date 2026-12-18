@@ -194,3 +194,9 @@ test('datos fiscales: claves con forma válida, vacíos se omiten, en preparar y
     assert.deepEqual(calls[0][2].params, { uso_cfdi: 'G03' });
     assert.equal(calls[1][1], '/cfdi/catalogos-fiscales');
 });
+
+test('datos fiscales: tipo de receptor y sus datos', () => {
+    assert.deepEqual(validateFiscales({ tipo_receptor: 'nacional', rfc: 'css090223uy4', cp: '06600' }), { tipo_receptor: 'nacional', rfc: 'CSS090223UY4', cp: '06600' });
+    assert.deepEqual(validateFiscales({ tipo_receptor: 'extranjero', residencia_fiscal: 'usa', num_reg_id_trib: 'Ab-12 3' }), { tipo_receptor: 'extranjero', residencia_fiscal: 'USA', num_reg_id_trib: 'Ab-12 3' });
+    for (const b of [{ tipo_receptor: 'Nacional' }, { tipo_receptor: 'otro' }, { rfc: 'ABC' }, { cp: '1234' }, { residencia_fiscal: 'US' }, { num_reg_id_trib: 'x'.repeat(41) }]) assert.throws(() => validateFiscales(b), /inválido/);
+});

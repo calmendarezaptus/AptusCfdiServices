@@ -68,13 +68,19 @@ export function validateConceptoUnico(src = {}) {
 }
 // Datos fiscales que el usuario cambia al timbrar (ReportesSandbox valida el catálogo y las combinaciones).
 // Vacíos u omitidos = los de siempre.
-const FISCALES = { metodo_pago: /^(PUE|PPD)$/, forma_pago: /^\d{2}$/, uso_cfdi: /^[A-Z]{1,2}\d{2}$/, regimen_fiscal: /^\d{3}$/ };
+// tipo_receptor cambia el receptor: con nacional van rfc y cp; con extranjero, residencia_fiscal y num_reg_id_trib.
+const FISCALES = {
+    metodo_pago: /^(PUE|PPD)$/, forma_pago: /^\d{2}$/, uso_cfdi: /^[A-Z]{1,2}\d{2}$/, regimen_fiscal: /^\d{3}$/,
+    tipo_receptor: /^(nacional|extranjero|publico_general)$/, rfc: /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/, cp: /^\d{5}$/,
+    residencia_fiscal: /^[A-Z]{3}$/, num_reg_id_trib: /^[^\x00-\x1f]{1,40}$/,
+};
+const TAL_CUAL = ['tipo_receptor', 'num_reg_id_trib'];
 export function validateFiscales(src = {}) {
     const out = {};
     for (const [k, re] of Object.entries(FISCALES)) {
         const v = src[k];
         if (v === undefined || v === null || v === '') continue;
-        const s = typeof v === 'string' ? v.trim().toUpperCase() : v;
+        const s = typeof v !== 'string' ? v : TAL_CUAL.includes(k) ? v.trim() : v.trim().toUpperCase();
         if (typeof s !== 'string' || !re.test(s)) throw new CfdiError(`${k} inválido.`);
         out[k] = s;
     }
