@@ -1,7 +1,7 @@
 "use strict";
 // Función del proyecto CFDI (Catalyst). Todo pasa por ReportesSandbox (proveedor `aptus`), que llama a la
 // API v2 de facturación en MODO PRUEBA. Esta función no recibe credenciales del PAC ni escribe en Books
-// (ReportesSandbox adjunta los archivos en Books y, con /pagos/registrar-y-timbrar, crea el pago en Books).
+// (ReportesSandbox adjunta los archivos en Books y, con /pagos/registrar, crea el pago en Books).
 // Timbrar, complementar y cancelar exigen `confirmar: true`.
 import express from 'express';
 import dotenv from 'dotenv';
@@ -70,7 +70,9 @@ app.post('/:organizationId/cfdi/:cfdiId/cancelar', route('Error interno cancelan
 app.get('/:organizationId/pagos/opciones', route('Error interno consultando las opciones del pago.', req => pagos(req).opciones(req.query)));
 app.get('/:organizationId/pagos/operacion/:operacionId', route('Error interno consultando la operación del pago.', req => pagos(req).operacion(req.params.operacionId)));
 app.post('/:organizationId/pagos/preparar', route('Error interno preparando el pago.', req => pagos(req).preparar(req.body)));
-app.post('/:organizationId/pagos/registrar-y-timbrar', route('Error interno registrando el pago.', req => pagos(req).registrar(req.body), 202));
+app.post('/:organizationId/pagos/registrar', route('Error interno registrando el pago.', req => pagos(req).registrar(req.body), 202));
+app.get('/:organizationId/pagos/operaciones', route('Error interno consultando las operaciones de pago.', req => pagos(req).operaciones()));
+app.post('/:organizationId/pagos/operacion/:operacionId/:accion', route('Error interno en la operación del pago.', req => pagos(req).accion(req.params.operacionId, req.params.accion, req.body)));
 
 // ── Catálogos de apoyo ──
 export const CATALOGS = { clientes: [] };
