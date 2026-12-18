@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import CfdiService, { conTrabajo, validateAgrupado, validateDivision, validateReceptor, validateSustituir, validatePrepararComplemento, validateCancelar, validateComplemento, validateLista, validateMonedaTc, validateTimbrar, validateConceptoUnico } from '../services/CfdiService.js';
+import CfdiService, { conTrabajo, validateAgrupado, validateDivision, validateReceptor, validateSustituir, validatePrepararComplemento, validateCancelar, validateComplemento, validateLista, validateMonedaTc, validateTimbrar, validateConceptoUnico, validateFiscales } from '../services/CfdiService.js';
 import ArchivoService from '../services/ArchivoService.js';
 
 const UUID = '843B5A51-A5C8-4CA9-BCC0-396179F37ECC';
@@ -179,4 +179,18 @@ test('concepto único: 1 / 0, ausente = lo que sugiera el servidor', async () =>
     const s = new CfdiService('1', { api: { request: async (...a) => { calls.push(a); return { bloqueantes: [] } } } })
     await s.preparar('446794000021109021', { concepto_unico: '1', otro: 'x' })
     assert.deepEqual(calls[0][2].params, { concepto_unico: 1 })
+});
+
+test('datos fiscales: claves con forma válida, vacíos se omiten, en preparar y al timbrar', async () => {
+    assert.deepEqual(validateFiscales({}), {});
+    assert.deepEqual(validateFiscales({ metodo_pago: 'pue', forma_pago: '03', uso_cfdi: 'g03', regimen_fiscal: '601', otro: 'x' }), { metodo_pago: 'PUE', forma_pago: '03', uso_cfdi: 'G03', regimen_fiscal: '601' });
+    assert.deepEqual(validateFiscales({ metodo_pago: '', forma_pago: null }), {});
+    for (const b of [{ metodo_pago: 'XYZ' }, { forma_pago: '3' }, { uso_cfdi: 'G3;' }, { regimen_fiscal: '60' }, { forma_pago: 3 }]) assert.throws(() => validateFiscales(b), /inválido/);
+    assert.deepEqual(validateTimbrar({ invoice_id: '446794000021109021', confirmar: true, metodo_pago: 'PUE', forma_pago: '03' }), { invoice_id: '446794000021109021', confirmar: true, metodo_pago: 'PUE', forma_pago: '03' });
+    const calls = [];
+    const s = new CfdiService('1', { api: { request: async (...a) => { calls.push(a); return { bloqueantes: [] }; } } });
+    await s.preparar('446794000021109021', { uso_cfdi: 'G03' });
+    await s.catalogosFiscales();
+    assert.deepEqual(calls[0][2].params, { uso_cfdi: 'G03' });
+    assert.equal(calls[1][1], '/cfdi/catalogos-fiscales');
 });

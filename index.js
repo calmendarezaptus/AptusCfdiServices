@@ -35,6 +35,7 @@ const archivos = req => new ArchivoService(req.params.organizationId, { req });
 
 // ── Lecturas ─────────────────────────────────────────────────────────────────
 app.get('/:organizationId/cfdi/proveedor', route('Error interno consultando el proveedor de CFDI.', req => cfdi(req).proveedor()));
+app.get('/:organizationId/cfdi/catalogos-fiscales', route('Error interno consultando los catálogos fiscales.', req => cfdi(req).catalogosFiscales()));
 app.get('/:organizationId/cfdi/pendientes', route('Error interno consultando las facturas por timbrar.', req => cfdi(req).pendientes(req.query)));
 app.get('/:organizationId/cfdi/preparar/:invoiceId', route('Error interno preparando el CFDI.', req => cfdi(req).preparar(req.params.invoiceId, req.query)));
 app.get('/:organizationId/cfdi/preparar/:invoiceId/borrador', archivo('Error interno generando la vista previa.', req => archivos(req).borrador(req.params.invoiceId, req.query.formato || 'pdf', req.query)));

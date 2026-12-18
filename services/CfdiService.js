@@ -66,9 +66,23 @@ export function validateConceptoUnico(src = {}) {
     if (typeof v === 'string' && /^[a-z][a-z_]{0,39}$/.test(v)) return { concepto_unico: v };
     throw new CfdiError('concepto_unico debe ser la clave de un concepto, 1 (un solo concepto) o vacío (detallado).');
 }
-// Opciones comunes de una vista previa o un timbrado: receptor, moneda, tipo de cambio y concepto único.
+// Datos fiscales que el usuario cambia al timbrar (ReportesSandbox valida el catálogo y las combinaciones).
+// Vacíos u omitidos = los de siempre.
+const FISCALES = { metodo_pago: /^(PUE|PPD)$/, forma_pago: /^\d{2}$/, uso_cfdi: /^[A-Z]{1,2}\d{2}$/, regimen_fiscal: /^\d{3}$/ };
+export function validateFiscales(src = {}) {
+    const out = {};
+    for (const [k, re] of Object.entries(FISCALES)) {
+        const v = src[k];
+        if (v === undefined || v === null || v === '') continue;
+        const s = typeof v === 'string' ? v.trim().toUpperCase() : v;
+        if (typeof s !== 'string' || !re.test(s)) throw new CfdiError(`${k} inválido.`);
+        out[k] = s;
+    }
+    return out;
+}
+// Opciones comunes de una vista previa o un timbrado: receptor, moneda, tipo de cambio, concepto único y datos fiscales.
 export function validateOpciones(src = {}, { conMoneda = true, conReceptor = true } = {}) {
-    return { ...(conReceptor ? validateReceptor(src) : {}), ...validateMonedaTc(src, { conMoneda }), ...validateConceptoUnico(src) };
+    return { ...(conReceptor ? validateReceptor(src) : {}), ...validateMonedaTc(src, { conMoneda }), ...validateConceptoUnico(src), ...(conMoneda ? validateFiscales(src) : {}) };
 }
 
 const SOLICITUD = /^[\w-]{8,64}$/;
@@ -234,6 +248,7 @@ export default class CfdiService {
 
     // ── Lecturas ──
     async proveedor() { return this.api.request('get', '/cfdi/proveedor', { stage: 'cfdi_proveedor' }); }
+    async catalogosFiscales() { return this.api.request('get', '/cfdi/catalogos-fiscales', { stage: 'cfdi_catalogos_fiscales' }); }
     async pendientes(query = {}) {
         const params = query.todas === '1' ? { todas: '1' } : {};
         return this.api.request('get', '/cfdi/pendientes', { params, stage: 'cfdi_pendientes', timeout: 25000 });
