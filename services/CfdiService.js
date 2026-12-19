@@ -348,6 +348,20 @@ export default class CfdiService {
         if (!isObject(data)) throw unexpected('los adjuntos');
         return data;
     }
+    // CFDI de prueba que el SAT no tiene: GET consulta al SAT y dice si se puede quitar; POST lo quita (confirmar: true).
+    async revisarQuitarPrueba(id) {
+        if (!localId(id)) throw new CfdiError('ID de CFDI inválido.');
+        const data = await this.api.request('get', `/cfdi/${id}/quitar-prueba`, { stage: 'cfdi_quitar_prueba_revisar', timeout: 28000 });
+        if (!isObject(data)) throw unexpected('la revisión para quitar el CFDI');
+        return data;
+    }
+    async quitarPrueba(id, body) {
+        if (!localId(id)) throw new CfdiError('ID de CFDI inválido.');
+        confirmado(body);
+        const data = await this.api.request('post', `/cfdi/${id}/quitar-prueba`, { data: { confirmar: true }, stage: 'cfdi_quitar_prueba', timeout: 28000 });
+        if (!isObject(data)) throw unexpected('el CFDI quitado');
+        return data;
+    }
     async cancelar(id, body) {
         if (!localId(id)) throw new CfdiError('ID de CFDI inválido.');
         const data = await this.api.request('post', `/cfdi/${id}/cancelar`, { data: validateCancelar(body), stage: 'cfdi_cancelar', timeout: 28000 });

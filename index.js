@@ -51,6 +51,7 @@ app.get('/:organizationId/cfdi/:cfdiId/sustituir', route('Error interno preparan
 app.get('/:organizationId/clientes/:clienteId/razones-sociales', route('Error interno consultando las razones sociales.', req => cfdi(req).razonesSociales(req.params.clienteId, req.query)));
 app.get('/:organizationId/cfdi/:cfdiId/cancelable', route('Error interno revisando la cancelación.', req => cfdi(req).cancelable(req.params.cfdiId, req.query)));
 app.get('/:organizationId/cfdi/:cfdiId/estatus', route('Error interno consultando el estatus.', req => cfdi(req).estatus(req.params.cfdiId)));
+app.get('/:organizationId/cfdi/:cfdiId/quitar-prueba', route('Error interno revisando si se puede quitar el CFDI de prueba.', req => cfdi(req).revisarQuitarPrueba(req.params.cfdiId)));
 app.get('/:organizationId/cfdi/:cfdiId/adjuntos', route('Error interno consultando los adjuntos.', req => cfdi(req).adjuntos(req.params.cfdiId)));
 app.get('/:organizationId/cfdi/:cfdiId/:archivo', archivo('Error interno descargando el archivo.', req => archivos(req).cfdi(req.params.cfdiId, req.params.archivo, req.query)));
 
@@ -70,6 +71,8 @@ app.post('/:organizationId/cfdi/complemento', route('Error interno timbrando el 
 app.post('/:organizationId/cfdi/:cfdiId/sustituir', route('Error interno timbrando el sustituto.', req => cfdi(req).sustituir(req.params.cfdiId, req.body), 202));
 app.post('/:organizationId/cfdi/:cfdiId/adjuntar', route('Error interno subiendo los adjuntos a Books.', req => cfdi(req).adjuntar(req.params.cfdiId, req.body)));
 app.delete('/:organizationId/cfdi/:cfdiId/adjuntos', route('Error interno quitando los adjuntos de Books.', req => cfdi(req).borrarAdjuntos(req.params.cfdiId, req.body)));
+// Quita un CFDI de PRUEBA que el SAT no tiene (sin cancelación); ReportesSandbox revalida y responde 409 si no procede.
+app.post('/:organizationId/cfdi/:cfdiId/quitar-prueba', route('Error interno quitando el CFDI de prueba.', req => cfdi(req).quitarPrueba(req.params.cfdiId, req.body)));
 app.post('/:organizationId/cfdi/:cfdiId/cancelar', route('Error interno cancelando.', req => cfdi(req).cancelar(req.params.cfdiId, req.body)));
 
 // ── Registrar un pago en Books y timbrar su complemento (ReportesSandbox hace ambas cosas) ──

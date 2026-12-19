@@ -10,7 +10,7 @@ test('rutas: lecturas, validación sin red, escrituras con confirmar', async () 
     const original = console.error; console.error = () => {};
     try {
         for (const path of ['/cfdi/proveedor', '/cfdi/pendientes', '/cfdi', '/cfdi/7', '/cfdi/7/estatus', '/cfdi/7/cancelable', '/cfdi/7/acuse?formato=xml', '/cfdi/7/pdf?original=1', '/cfdi/preparar/1?moneda=mxn&tc_fuente=banxico', '/cfdi/7/pdf', '/cfdi/7/acuse', '/cfdi/preparar/446794000021109021',
-            '/cfdi/preparar/446794000021109021/borrador', '/cfdi/complemento/preparar/183/borrador', '/cfdi/complemento/preparar/183/borrador?formato=xml&complemento=2', '/cfdi/complemento/preparar/183', '/pagos-por-complementar', '/clientes', '/cfdi/7/sustituir', '/clientes/446794000018976759/razones-sociales', '/cfdi/adjuntos-pendientes', '/cfdi/7/adjuntos']) {
+            '/cfdi/preparar/446794000021109021/borrador', '/cfdi/complemento/preparar/183/borrador', '/cfdi/complemento/preparar/183/borrador?formato=xml&complemento=2', '/cfdi/complemento/preparar/183', '/pagos-por-complementar', '/clientes', '/cfdi/7/sustituir', '/clientes/446794000018976759/razones-sociales', '/cfdi/adjuntos-pendientes', '/cfdi/7/adjuntos', '/cfdi/7/quitar-prueba']) {
             const r = await send('GET', path);
             assert.equal(r.status, 503, path);
             assert.equal((await r.json()).stage, 'connection');
@@ -40,6 +40,9 @@ test('rutas: lecturas, validación sin red, escrituras con confirmar', async () 
         assert.equal((await send('POST', '/cfdi/7/adjuntar', { confirmar: true })).status, 503);
         assert.equal((await send('DELETE', '/cfdi/7/adjuntos', {})).status, 400);
         assert.equal((await send('DELETE', '/cfdi/7/adjuntos', { confirmar: true })).status, 503);
+        assert.equal((await send('POST', '/cfdi/7/quitar-prueba', {})).status, 400);
+        assert.equal((await send('POST', '/cfdi/7/quitar-prueba', { confirmar: true })).status, 503);
+        assert.equal((await send('POST', '/cfdi/x/quitar-prueba', { confirmar: true })).status, 400);
         assert.equal((await send('POST', '/cfdi/x/adjuntar', { confirmar: true })).status, 400);
         assert.equal((await send('PATCH', '/cfdi/7', {})).status, 404);
         assert.equal((await send('DELETE', '/cfdi/7')).status, 404);
